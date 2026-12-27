@@ -1046,6 +1046,28 @@
       flex-shrink: 0;
     }
 
+    /* Opción de omitir duplicados al importar */
+    .restore-fuzzy-box {
+      background: var(--amber-bg);
+      border: 1px solid var(--amber-border);
+      color: var(--amber-text);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      font-size: 12.5px;
+      line-height: 1.4;
+      cursor: pointer;
+    }
+    .restore-fuzzy-box input {
+      margin-top: 2px;
+      flex-shrink: 0;
+      width: 17px;
+      height: 17px;
+      accent-color: var(--pareja);
+    }
+
     /* Acordeones en Ajustes */
     .cat-acc {
       border: 1px solid var(--border);
@@ -1397,6 +1419,24 @@
       line-height: 1.35;
     }
 
+    /* Opción 50% gastos en pareja dentro del filtro Propios */
+    .couple50-card {
+      background: linear-gradient(135deg, var(--propio-tint) 0%, var(--pareja-tint) 100%);
+      border: 1px solid rgba(232, 67, 107, 0.28);
+      border-radius: var(--radius);
+      padding: 11px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+    }
+    .couple50-pill {
+      background: var(--pareja-tint);
+      color: var(--pareja);
+      border: 1px solid rgba(232, 67, 107, 0.28);
+    }
+
     /* Gráfico combinado de barras y línea (Evolución mensual del balance) */
     .trend-controls {
       display: grid;
@@ -1441,6 +1481,68 @@
       flex-direction: column;
       gap: 4px;
       font-size: 12.5px;
+    }
+
+    /* Desplegable de dos niveles en Historial (Categoría -> Subcategoría -> Movimientos) */
+    .hist-cat-card {
+      padding: 0;
+      overflow: hidden;
+    }
+    .hist-cat-header {
+      width: 100%;
+      min-height: 54px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+      background: #FFFFFF;
+      transition: background 0.12s ease;
+    }
+    .hist-cat-header:active { background: var(--bg); }
+    .hist-cat-body {
+      padding: 8px;
+      background: var(--bg);
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .hist-sub-card {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .hist-sub-header {
+      width: 100%;
+      min-height: 46px;
+      padding: 9px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      text-align: left;
+      background: #FFFFFF;
+      transition: background 0.12s ease;
+    }
+    .hist-sub-header:active { background: #F2F2F7; }
+    .hist-sub-body {
+      border-top: 1px solid #F2F2F7;
+      border-left: 3px solid var(--border);
+      background: #FFFFFF;
+    }
+    .hist-sub-body .expense-row {
+      padding: 10px 12px;
+    }
+    .hist-chevron {
+      color: var(--subtle);
+      transition: transform 0.16s ease;
+      flex-shrink: 0;
+    }
+    .hist-chevron.open {
+      transform: rotate(180deg);
     }
   </style>
 </head>
@@ -1604,6 +1706,21 @@
           <button type="button" class="seg-btn seg-propio" data-sum-scope="propio">Propios</button>
           <button type="button" class="seg-btn seg-pareja" data-sum-scope="pareja">En pareja</button>
         </div>
+
+        <!-- Opción visible solo al filtrar por Propios: sumar 50% de gastos en pareja -->
+        <label id="sum-couple50-card" class="couple50-card hidden" for="sum-couple50-toggle">
+          <div style="min-width:0;flex:1;">
+            <div class="row-center" style="gap:6px;flex-wrap:wrap;">
+              <span style="font-size:13.5px;font-weight:700;color:var(--text);">Incluir gastos en pareja al 50%</span>
+              <span class="meta-pill couple50-pill" style="font-size:10px;padding:1px 6px;">½</span>
+            </div>
+            <div id="sum-couple50-hint" class="tabular" style="font-size:11.5px;color:var(--muted);margin-top:2px;">Suma la mitad que te corresponde de los gastos compartidos</div>
+          </div>
+          <span class="ios-switch">
+            <input id="sum-couple50-toggle" type="checkbox" />
+            <span class="ios-switch-track"></span>
+          </span>
+        </label>
 
         <!-- Selector de periodo -->
         <div class="card" style="display:flex;flex-direction:column;gap:12px;">
@@ -1818,11 +1935,35 @@
 
       <!-- ==================== PESTAÑA 3: HISTORIAL ==================== -->
       <section id="view-history" class="tab-view hidden">
+        <!-- Periodo sincronizado con Resumen -->
+        <div class="card card-tight row-between" style="padding:10px 12px;">
+          <div style="min-width:0;flex:1;">
+            <div style="font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--subtle);">Periodo de Resumen</div>
+            <div id="hist-period-label" class="tabular truncate" style="font-size:13.5px;font-weight:700;color:var(--text);margin-top:2px;"></div>
+          </div>
+          <button type="button" id="hist-go-summary" class="btn btn-propio-soft btn-xs" style="flex-shrink:0;">Cambiar</button>
+        </div>
+
         <div class="segmented" role="tablist" aria-label="Filtrar historial por tipo">
           <button type="button" class="seg-btn active" data-hist-scope="all">Todos</button>
           <button type="button" class="seg-btn seg-propio" data-hist-scope="propio">Propios</button>
           <button type="button" class="seg-btn seg-pareja" data-hist-scope="pareja">En pareja</button>
         </div>
+
+        <!-- Opción para dividir al 50% los gastos en pareja en Historial -->
+        <label id="hist-couple50-card" class="couple50-card" for="hist-couple50-toggle">
+          <div style="min-width:0;flex:1;">
+            <div class="row-center" style="gap:6px;flex-wrap:wrap;">
+              <span id="hist-couple50-title" style="font-size:13.5px;font-weight:700;color:var(--text);">Dividir gastos en pareja al 50%</span>
+              <span class="meta-pill couple50-pill" style="font-size:10px;padding:1px 6px;">½</span>
+            </div>
+            <div id="hist-couple50-hint" class="tabular" style="font-size:11.5px;color:var(--muted);margin-top:2px;">Muestra solo tu mitad en los gastos compartidos</div>
+          </div>
+          <span class="ios-switch">
+            <input id="hist-couple50-toggle" type="checkbox" />
+            <span class="ios-switch-track"></span>
+          </span>
+        </label>
 
         <div class="segmented" role="tablist" aria-label="Filtrar historial por movimiento">
           <button type="button" class="seg-btn active" data-hist-kind="all">Todos</button>
@@ -1830,12 +1971,14 @@
           <button type="button" class="seg-btn seg-ingreso" data-hist-kind="ingreso">Ingresos (+)</button>
         </div>
 
+        <div class="segmented segmented-2" role="tablist" aria-label="Ordenar historial">
+          <button type="button" class="seg-btn active" data-hist-sort="date">Cronológico</button>
+          <button type="button" class="seg-btn" data-hist-sort="category">Por categoría</button>
+        </div>
+
         <div class="card card-tight" style="display:flex;flex-direction:column;gap:10px;">
           <input id="hist-search" class="input-box" type="search" placeholder="Buscar concepto, categoría, método o cuenta..." />
-          <div class="grid-2" style="gap:8px;">
-            <select id="hist-cat" class="input-box" style="font-size:13px;padding:8px;"></select>
-            <select id="hist-month" class="input-box" style="font-size:13px;padding:8px;"></select>
-          </div>
+          <select id="hist-cat" class="input-box" style="font-size:13px;padding:8px;"></select>
           <div class="grid-2" style="gap:8px;">
             <select id="hist-pm" class="input-box" style="font-size:13px;padding:8px;"></select>
             <select id="hist-acc" class="input-box" style="font-size:13px;padding:8px;"></select>
@@ -1894,6 +2037,16 @@
             <button id="btn-backup-export" type="button" class="btn btn-propio-soft">Descargar copia</button>
             <button id="btn-backup-import" type="button" class="btn btn-soft">Restaurar copia</button>
             <input id="backup-file-input" type="file" accept=".json,application/json" class="hidden" />
+          </div>
+          <div style="border-top:1px solid #F2F2F7;padding-top:10px;display:flex;flex-direction:column;gap:6px;">
+            <button id="btn-share-pareja-json" type="button" class="export-btn-row btn-pareja">
+              <span class="row-center" style="gap:7px;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>
+                <span>Compartir solo En pareja (.json)</span>
+              </span>
+              <span id="backup-pareja-cnt" class="export-count-pill tabular">0</span>
+            </button>
+            <p style="margin:0;font-size:11.5px;color:var(--subtle);line-height:1.4;">No incluye tus gastos propios ni tus recurrentes personales. Ideal para enviárselo a tu pareja y combinarlo en su móvil.</p>
           </div>
         </div>
 
@@ -2042,6 +2195,8 @@
       const STORAGE_LAST_ACC = 'mis_gastos_last_acc_v1';
       const STORAGE_RECURRING = 'mis_gastos_recurring_v1';
       const STORAGE_SUM_PROJECTED = 'mis_gastos_sum_projected_v1';
+      const STORAGE_SUM_COUPLE50 = 'mis_gastos_sum_couple50_v1';
+      const STORAGE_HIST_COUPLE50 = 'mis_gastos_hist_couple50_v1';
       const CURRENT_CAT_VERSION = 2;
 
       const ICON_USER_SM = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0114 0"/></svg>`;
@@ -2385,6 +2540,7 @@
         sumTo: '',
         sumSelectedCatName: null,
         sumIncludeProjected: true,
+        sumIncludeCouple50: false,
 
         // Evolución mensual del balance (Barras + Línea)
         trendFrom: shiftYM(getCurrentYM(), -11),
@@ -2394,11 +2550,14 @@
         // Pestaña Historial
         histScope: 'all',
         histKind: 'all',
+        histSort: 'date',
         histSearch: '',
         histCat: 'all',
-        histMonth: 'all',
         histPM: 'all',
         histAcc: 'all',
+        histOpenCats: new Set(),
+        histOpenSubs: new Set(),
+        histCouple50: false,
 
         // Pestaña Ajustes
         expMode: 'ALL',
@@ -2582,6 +2741,14 @@
         // Previsión de recurrentes en Resumen (activada por defecto)
         const savedProj = lsGet(STORAGE_SUM_PROJECTED);
         state.sumIncludeProjected = !(savedProj === '0' || savedProj === 'false');
+
+        // Opción 50% de gastos en pareja dentro del filtro Propios (desactivada por defecto)
+        const savedCouple50 = lsGet(STORAGE_SUM_COUPLE50);
+        state.sumIncludeCouple50 = (savedCouple50 === '1' || savedCouple50 === 'true');
+
+        // Opción 50% de gastos en pareja dentro de Historial (desactivada por defecto)
+        const savedHistCouple50 = lsGet(STORAGE_HIST_COUPLE50);
+        state.histCouple50 = (savedHistCouple50 === '1' || savedHistCouple50 === 'true');
       }
 
       // Resolvers de metadatos
@@ -2967,6 +3134,7 @@
         const amtTxt = kind === 'ingreso' ? `+${fmtEur(exp.amount)}` : `\u2212${fmtEur(exp.amount)}`;
         const metaPills = [
           scopeBadgeHTML(exp.scope),
+          exp.isHalfCouple ? `<span class="meta-pill couple50-pill">50% de ${fmtEur(exp.originalAmount)}</span>` : '',
           exp.recurringId ? `<span class="meta-pill rec-pill">${ICON_REC_SM}<span>Recurrente</span></span>` : '',
           exp.paymentMethod ? `<span class="meta-pill"><span class="chip-dot" style="width:6px;height:6px;background:${getPMColor(exp.paymentMethod)};"></span>${esc(exp.paymentMethod)}</span>` : '',
           exp.account ? `<span class="meta-pill"><span class="chip-dot" style="width:6px;height:6px;background:${getAccColor(exp.account)};"></span>${esc(exp.account)}</span>` : ''
@@ -3173,6 +3341,23 @@
         return { from, to, days, inverted, label, fileSuffix, allScopeList, availableProjected, projectedList, combinedList };
       }
 
+      // Aplica el filtro de ámbito de Resumen y, si está activo en Propios, añade los gastos en pareja al 50% sin mutar el original
+      function applySummaryScope(list) {
+        if (state.sumScope === 'all') return list;
+        if (state.sumScope === 'pareja') {
+          return list.filter(e => normalizeScope(e.scope) === 'pareja');
+        }
+        const propios = list.filter(e => normalizeScope(e.scope) === 'propio');
+        if (!state.sumIncludeCouple50) return propios;
+        const parejaGastosHalf = list
+          .filter(e => normalizeScope(e.scope) === 'pareja' && normalizeKind(e.kind) === 'gasto')
+          .map(e => {
+            const orig = Math.abs(Number(e.amount) || 0);
+            return { ...e, amount: orig * 0.5, originalAmount: orig, isHalfCouple: true };
+          });
+        return [...propios, ...parejaGastosHalf];
+      }
+
       function buildCategoryStats(list) {
         const map = new Map();
         let grandTotal = 0;
@@ -3182,12 +3367,13 @@
           const name = e.category || 'Otros';
           if (!map.has(name)) {
             const meta = getCategoryMeta(name);
-            map.set(name, { name, color: meta.color, tint: meta.tint, total: 0, count: 0, projectedCount: 0, subs: new Map() });
+            map.set(name, { name, color: meta.color, tint: meta.tint, total: 0, count: 0, projectedCount: 0, halfCoupleCount: 0, subs: new Map() });
           }
           const entry = map.get(name);
           entry.total += amt;
           entry.count++;
           if (e.isProjected) entry.projectedCount++;
+          if (e.isHalfCouple) entry.halfCoupleCount++;
           const subName = e.subcategory || 'Sin subcategoría';
           if (!entry.subs.has(subName)) entry.subs.set(subName, { name: subName, total: 0, count: 0, projectedCount: 0 });
           const subEntry = entry.subs.get(subName);
@@ -3271,7 +3457,7 @@
               <strong class="tabular" style="font-size:14.5px;flex-shrink:0;">${fmtEur(selItem.total)}</strong>
             </div>
             <div style="font-size:12px;color:var(--muted);">
-              ${selItem.pct.toFixed(1).replace('.', ',')}% del total · ${selItem.count} ${selItem.count === 1 ? 'movimiento' : 'movimientos'}${selItem.projectedCount > 0 ? ` (${selItem.projectedCount} prev.)` : ''}
+              ${selItem.pct.toFixed(1).replace('.', ',')}% del total · ${selItem.count} ${selItem.count === 1 ? 'movimiento' : 'movimientos'}${selItem.projectedCount > 0 ? ` (${selItem.projectedCount} prev.)` : ''}${selItem.halfCoupleCount > 0 ? ` · ${selItem.halfCoupleCount} al 50%` : ''}
             </div>
           </div>
         ` : '';
@@ -3342,6 +3528,9 @@
           const projTag = it.projectedCount > 0
             ? `<span class="meta-pill proj-pill" style="font-size:10px;padding:1px 6px;">${it.projectedCount} prev.</span>`
             : '';
+          const halfTag = it.halfCoupleCount > 0
+            ? `<span class="meta-pill couple50-pill" style="font-size:10px;padding:1px 6px;">½</span>`
+            : '';
 
           return `
             <div class="bar-card ${isExp ? 'expanded' : ''} ${hasSel && !isExp ? 'dimmed' : ''}" data-bar-cat="${esc(it.name)}">
@@ -3351,6 +3540,7 @@
                   <span class="truncate" style="font-size:14px;font-weight:700;">${esc(it.name)}</span>
                   <span class="count-badge tabular">${it.count}</span>
                   ${projTag}
+                  ${halfTag}
                 </span>
                 <span class="tabular" style="font-size:13.5px;font-weight:700;flex-shrink:0;">${fmtEur(it.total)} <span style="color:var(--subtle);font-weight:600;font-size:12px;">(${it.pct.toFixed(1).replace('.', ',')}%)</span></span>
               </div>
@@ -3447,6 +3637,9 @@
               const modePill = item.recurringMode === 'manual'
                 ? `<span class="meta-pill rec-mode-pill">Confirmar</span>`
                 : `<span class="meta-pill rec-pill">${ICON_REC_SM}<span>Auto</span></span>`;
+              const halfPill = item.isHalfCouple
+                ? `<span class="meta-pill couple50-pill">50% de ${fmtEur(item.originalAmount)}</span>`
+                : '';
               return `
                 <button type="button" class="expense-row proj-row" data-open-rec="${esc(item.recurringId)}">
                   <div class="cat-avatar" style="background:${cat.tint};border:1px dashed ${cat.color};opacity:0.9;">
@@ -3457,6 +3650,7 @@
                     <div class="expense-sub-row">
                       <span class="expense-sub">${fmtDateShort(item.date)}</span>
                       <span class="meta-pill proj-pill">Previsto</span>
+                      ${halfPill}
                       ${scopeBadgeHTML(item.scope)}
                       ${modePill}
                     </div>
@@ -3495,12 +3689,33 @@
         }
         document.getElementById('sum-period-meta').textContent = base.label;
 
-        const periodRealList = state.sumScope === 'all'
-          ? base.allScopeList
-          : base.allScopeList.filter(e => normalizeScope(e.scope) === state.sumScope);
-        const availScopedProj = state.sumScope === 'all'
-          ? base.availableProjected
-          : base.availableProjected.filter(e => normalizeScope(e.scope) === state.sumScope);
+        // Mostrar u ocultar opción de incluir gastos en pareja al 50% (solo en Propios)
+        const showCouple50 = state.sumScope === 'propio';
+        const couple50Card = document.getElementById('sum-couple50-card');
+        const couple50Toggle = document.getElementById('sum-couple50-toggle');
+        const couple50Hint = document.getElementById('sum-couple50-hint');
+        if (couple50Card) couple50Card.classList.toggle('hidden', !showCouple50);
+        if (couple50Toggle) couple50Toggle.checked = state.sumIncludeCouple50;
+
+        const allCoupleGastosInPeriod = base.combinedList.filter(
+          e => normalizeScope(e.scope) === 'pareja' && normalizeKind(e.kind) === 'gasto'
+        );
+        const coupleFullSum = allCoupleGastosInPeriod.reduce((s, e) => s + Math.abs(Number(e.amount) || 0), 0);
+        const coupleHalfSum = coupleFullSum * 0.5;
+        const coupleActive = showCouple50 && state.sumIncludeCouple50;
+
+        if (couple50Hint && showCouple50) {
+          if (allCoupleGastosInPeriod.length === 0) {
+            couple50Hint.textContent = 'Sin gastos en pareja en este periodo';
+          } else if (state.sumIncludeCouple50) {
+            couple50Hint.textContent = `Incluyendo ${fmtEur(coupleHalfSum)} (50% de ${fmtEur(coupleFullSum)} en ${allCoupleGastosInPeriod.length} ${allCoupleGastosInPeriod.length === 1 ? 'gasto' : 'gastos'})`;
+          } else {
+            couple50Hint.textContent = `${allCoupleGastosInPeriod.length} ${allCoupleGastosInPeriod.length === 1 ? 'gasto en pareja' : 'gastos en pareja'} (${fmtEur(coupleFullSum)}) · tu 50%: ${fmtEur(coupleHalfSum)}`;
+          }
+        }
+
+        const periodRealList = applySummaryScope(base.allScopeList);
+        const availScopedProj = applySummaryScope(base.availableProjected);
         const periodProjList = state.sumIncludeProjected ? availScopedProj : [];
         const periodList = [...periodRealList, ...periodProjList];
 
@@ -3539,9 +3754,16 @@
         const flowTotal = sumIng + sumGas;
 
         // KPIs
-        document.getElementById('kpi-balance-label').textContent = periodProjList.length > 0
-          ? 'Balance previsto (disp. real)'
-          : 'Balance neto del periodo';
+        const coupleHalfCount = periodList.filter(e => e.isHalfCouple).length;
+        let balLabel = 'Balance neto del periodo';
+        if (periodProjList.length > 0 && coupleActive && coupleHalfCount > 0) {
+          balLabel = 'Balance previsto (Propios + 50% pareja)';
+        } else if (periodProjList.length > 0) {
+          balLabel = 'Balance previsto (disp. real)';
+        } else if (coupleActive && coupleHalfCount > 0) {
+          balLabel = 'Balance neto (Propios + 50% pareja)';
+        }
+        document.getElementById('kpi-balance-label').textContent = balLabel;
         document.getElementById('kpi-total-moves').textContent = periodProjList.length > 0
           ? `${periodRealList.length} reg. + ${periodProjList.length} prev.`
           : `${periodRealList.length} ${periodRealList.length === 1 ? 'movimiento' : 'movimientos'}`;
@@ -3550,9 +3772,16 @@
         balEl.style.color = balance > 0.004 ? 'var(--green)' : (balance < -0.004 ? 'var(--expense-red)' : 'var(--text)');
 
         const realCompareEl = document.getElementById('kpi-real-compare');
-        if (periodProjList.length > 0) {
+        if (periodProjList.length > 0 && coupleActive && coupleHalfCount > 0) {
+          realCompareEl.classList.remove('hidden');
+          realCompareEl.textContent = `Actual reg.: ${fmtSignedEur(realBalance)} · Prev.: ${fmtSignedEur(projNet)} · Incl. ${fmtEur(coupleHalfSum)} (50% pareja)`;
+        } else if (periodProjList.length > 0) {
           realCompareEl.classList.remove('hidden');
           realCompareEl.textContent = `Actual registrado: ${fmtSignedEur(realBalance)} · Previstos: ${fmtSignedEur(projNet)}`;
+        } else if (coupleActive && coupleHalfCount > 0) {
+          const purePropiosBalance = periodList.filter(e => !e.isHalfCouple).reduce((s, e) => s + signedAmount(e), 0);
+          realCompareEl.classList.remove('hidden');
+          realCompareEl.textContent = `Propios: ${fmtSignedEur(purePropiosBalance)} · 50% pareja: \u2212${fmtEur(coupleHalfSum)}`;
         } else {
           realCompareEl.classList.add('hidden');
           realCompareEl.textContent = '';
@@ -3616,9 +3845,10 @@
         document.getElementById('split-btn-propio').classList.toggle('active-filter', state.sumScope === 'propio');
         document.getElementById('split-btn-pareja').classList.toggle('active-filter', state.sumScope === 'pareja');
 
+        document.getElementById('sum-dist-title').textContent = state.sumKind === 'ingreso'
+          ? 'Distribución de ingresos'
+          : (coupleActive && coupleHalfCount > 0 ? 'Distribución de gastos (+50% pareja)' : 'Distribución de gastos');
         renderProjectedCard(periodProjList);
-
-        document.getElementById('sum-dist-title').textContent = state.sumKind === 'ingreso' ? 'Distribución de ingresos' : 'Distribución de gastos';
         renderPieChart(stats.items, stats.grandTotal);
         renderCategoryBars(stats.items);
         document.getElementById('sum-reset-selection').classList.toggle('hidden', !state.sumSelectedCatName);
@@ -3675,14 +3905,12 @@
         const startDate = getMonthRange(fYM).from;
         const endDate = getMonthRange(tYM).to;
 
-        const realInRange = state.expenses.filter(e => {
-          if (e.date < startDate || e.date > endDate) return false;
-          if (state.sumScope !== 'all' && normalizeScope(e.scope) !== state.sumScope) return false;
-          return true;
-        });
+        const realInRange = applySummaryScope(
+          state.expenses.filter(e => e.date >= startDate && e.date <= endDate)
+        );
 
         const projInRange = state.sumIncludeProjected
-          ? getProjectedRecurringInRange(startDate, endDate).filter(e => state.sumScope === 'all' || normalizeScope(e.scope) === state.sumScope)
+          ? applySummaryScope(getProjectedRecurringInRange(startDate, endDate))
           : [];
 
         const byMonth = new Map();
@@ -3718,8 +3946,8 @@
         const totEl = document.getElementById('trend-total-balance');
         totEl.textContent = fmtSignedEur(totalBal);
         totEl.style.color = totalBal > 0.004 ? 'var(--green)' : (totalBal < -0.004 ? 'var(--expense-red)' : 'var(--text)');
-        document.getElementById('trend-range-label').textContent = `${fmtMonthLong(fYM)} – ${fmtMonthLong(tYM)} (${data.length} ${data.length === 1 ? 'mes' : 'meses'})`;
-
+        const trendScopeTag = (state.sumScope === 'propio' && state.sumIncludeCouple50) ? ' · +50% pareja' : '';
+        document.getElementById('trend-range-label').textContent = `${fmtMonthLong(fYM)} – ${fmtMonthLong(tYM)} (${data.length} ${data.length === 1 ? 'mes' : 'meses'})${trendScopeTag}`;
         const maxAbs = Math.max(1, ...data.map(d => Math.abs(d.bal)));
         const padL = 16;
         const padR = 16;
@@ -3816,11 +4044,6 @@
         catSel.innerHTML = `<option value="all">Todas las categorías</option>` + usedCats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
         catSel.value = usedCats.includes(state.histCat) ? state.histCat : 'all';
 
-        const monthSel = document.getElementById('hist-month');
-        const months = Array.from(new Set(state.expenses.map(e => e.date.slice(0, 7)))).sort((a, b) => b.localeCompare(a));
-        monthSel.innerHTML = `<option value="all">Todos los meses</option>` + months.map(m => `<option value="${esc(m)}">${esc(fmtMonthLong(m))}</option>`).join('');
-        monthSel.value = months.includes(state.histMonth) ? state.histMonth : 'all';
-
         const pmSel = document.getElementById('hist-pm');
         const usedPMs = Array.from(new Set([...state.paymentMethods.map(p => p.name), ...state.expenses.map(e => e.paymentMethod).filter(Boolean)])).sort();
         pmSel.innerHTML = `<option value="all">Todos los métodos</option><option value="__none__">Sin especificar</option>` + usedPMs.map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join('');
@@ -3839,15 +4062,93 @@
         document.querySelectorAll('[data-hist-kind]').forEach(btn => {
           btn.classList.toggle('active', btn.dataset.histKind === state.histKind);
         });
+        document.querySelectorAll('[data-hist-sort]').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.histSort === state.histSort);
+        });
+
+        // Sincronizar con el rango temporal elegido en la pestaña Resumen
+        const base = getSummaryPeriodBase();
+        const periodExpenses = base.allScopeList;
+        const periodLabel = state.sumMode === 'ALL'
+          ? (periodExpenses.length > 0
+              ? (() => {
+                  const dates = periodExpenses.map(e => e.date).sort();
+                  return `Todo el historial (${fmtDateShort(dates[0])} – ${fmtDateShort(dates[dates.length - 1])})`;
+                })()
+              : 'Todo el historial · Sin movimientos')
+          : base.label;
+        document.getElementById('hist-period-label').textContent = periodLabel;
+
+        // Actualizar tarjeta del interruptor 50% para gastos en pareja
+        const histCouple50Title = document.getElementById('hist-couple50-title');
+        const histCouple50Hint = document.getElementById('hist-couple50-hint');
+        const histCouple50Toggle = document.getElementById('hist-couple50-toggle');
+        if (histCouple50Toggle) histCouple50Toggle.checked = state.histCouple50;
+        if (histCouple50Title) {
+          histCouple50Title.textContent = state.histScope === 'propio'
+            ? 'Incluir gastos en pareja al 50%'
+            : 'Dividir gastos en pareja al 50%';
+        }
+
+        const coupleGastosInPeriod = periodExpenses.filter(
+          e => normalizeScope(e.scope) === 'pareja' && normalizeKind(e.kind) === 'gasto'
+        );
+        const coupleFullSum = coupleGastosInPeriod.reduce((s, e) => s + Math.abs(Number(e.amount) || 0), 0);
+        const coupleHalfSum = coupleFullSum * 0.5;
+        if (histCouple50Hint) {
+          if (state.histKind === 'ingreso') {
+            histCouple50Hint.textContent = 'Solo aplica a gastos (no afecta a ingresos)';
+          } else if (coupleGastosInPeriod.length === 0) {
+            histCouple50Hint.textContent = 'Sin gastos en pareja en este periodo';
+          } else if (state.histCouple50) {
+            const prefix = state.histScope === 'propio' ? 'Incluyendo' : 'Mostrando';
+            histCouple50Hint.textContent = `${prefix} ${fmtEur(coupleHalfSum)} (50% de ${fmtEur(coupleFullSum)} en ${coupleGastosInPeriod.length} ${coupleGastosInPeriod.length === 1 ? 'gasto' : 'gastos'})`;
+          } else {
+            histCouple50Hint.textContent = `${coupleGastosInPeriod.length} ${coupleGastosInPeriod.length === 1 ? 'gasto en pareja' : 'gastos en pareja'} (${fmtEur(coupleFullSum)}) · tu 50%: ${fmtEur(coupleHalfSum)}`;
+          }
+        }
+
+        // Aplicar filtro de ámbito y, si está activo, dividir gastos en pareja al 50% sin mutar datos reales
+        let scopedExpenses;
+        if (state.histScope === 'propio') {
+          const propios = periodExpenses.filter(e => normalizeScope(e.scope) === 'propio');
+          if (state.histCouple50) {
+            const parejaHalf = periodExpenses
+              .filter(e => normalizeScope(e.scope) === 'pareja' && normalizeKind(e.kind) === 'gasto')
+              .map(e => {
+                const orig = Math.abs(Number(e.amount) || 0);
+                return { ...e, amount: orig * 0.5, originalAmount: orig, isHalfCouple: true };
+              });
+            scopedExpenses = [...propios, ...parejaHalf];
+          } else {
+            scopedExpenses = propios;
+          }
+        } else if (state.histScope === 'pareja') {
+          scopedExpenses = periodExpenses
+            .filter(e => normalizeScope(e.scope) === 'pareja')
+            .map(e => {
+              if (state.histCouple50 && normalizeKind(e.kind) === 'gasto') {
+                const orig = Math.abs(Number(e.amount) || 0);
+                return { ...e, amount: orig * 0.5, originalAmount: orig, isHalfCouple: true };
+              }
+              return e;
+            });
+        } else {
+          scopedExpenses = periodExpenses.map(e => {
+            if (state.histCouple50 && normalizeScope(e.scope) === 'pareja' && normalizeKind(e.kind) === 'gasto') {
+              const orig = Math.abs(Number(e.amount) || 0);
+              return { ...e, amount: orig * 0.5, originalAmount: orig, isHalfCouple: true };
+            }
+            return e;
+          });
+        }
 
         populateHistorySelects();
         const q = state.histSearch.trim().toLowerCase();
 
-        const filtered = state.expenses.filter(exp => {
-          if (state.histScope !== 'all' && normalizeScope(exp.scope) !== state.histScope) return false;
+        const filtered = scopedExpenses.filter(exp => {
           if (state.histKind !== 'all' && normalizeKind(exp.kind) !== state.histKind) return false;
           if (state.histCat !== 'all' && exp.category !== state.histCat) return false;
-          if (state.histMonth !== 'all' && exp.date.slice(0, 7) !== state.histMonth) return false;
           if (state.histPM === '__none__' && exp.paymentMethod) return false;
           if (state.histPM !== 'all' && state.histPM !== '__none__' && exp.paymentMethod !== state.histPM) return false;
           if (state.histAcc === '__none__' && exp.account) return false;
@@ -3859,49 +4160,154 @@
           return true;
         }).sort((a, b) => (b.date.localeCompare(a.date) || (b.createdAt || '').localeCompare(a.createdAt || '')));
 
-        const hasFilters = Boolean(q) || state.histScope !== 'all' || state.histKind !== 'all' || state.histCat !== 'all' || state.histMonth !== 'all' || state.histPM !== 'all' || state.histAcc !== 'all';
+        const hasFilters = Boolean(q) || state.histScope !== 'all' || state.histKind !== 'all' || state.histCat !== 'all' || state.histPM !== 'all' || state.histAcc !== 'all';
         document.getElementById('hist-clear').classList.toggle('hidden', !hasFilters);
 
         const sumGas = filtered.filter(e => normalizeKind(e.kind) === 'gasto').reduce((s, e) => s + e.amount, 0);
         const sumIng = filtered.filter(e => normalizeKind(e.kind) === 'ingreso').reduce((s, e) => s + e.amount, 0);
         const net = sumIng - sumGas;
+        const halfCount = filtered.filter(e => e.isHalfCouple).length;
 
         document.getElementById('hist-count').textContent = `${filtered.length} ${filtered.length === 1 ? 'movimiento' : 'movimientos'}`;
-        document.getElementById('hist-breakdown-line').textContent = `Ing.: +${fmtEur(sumIng)} · Gas.: \u2212${fmtEur(sumGas)}`;
-        const totEl = document.getElementById('hist-total');
-        totEl.textContent = fmtSignedEur(net);
-        totEl.style.color = net > 0.004 ? 'var(--green)' : (net < -0.004 ? 'var(--expense-red)' : 'var(--text)');
+        document.getElementById('hist-breakdown-line').textContent = `Ing.: +${fmtEur(sumIng)} · Gas.: \u2212${fmtEur(sumGas)}${halfCount > 0 ? ' · 50% pareja' : ''}`;
+
+        const totalEl = document.getElementById('hist-total');
+        totalEl.textContent = fmtSignedEur(net);
+        totalEl.style.color = net > 0.004 ? 'var(--green)' : (net < -0.004 ? 'var(--expense-red)' : 'var(--text)');
 
         const groupsEl = document.getElementById('hist-groups');
         if (filtered.length === 0) {
-          groupsEl.innerHTML = `<div class="card empty-state">${state.expenses.length === 0 ? 'Aún no has registrado ningún movimiento.' : 'No hay movimientos que coincidan con los filtros.'}</div>`;
+          groupsEl.innerHTML = `<div class="card empty-state">No hay movimientos que coincidan con este periodo y filtros.</div>`;
           return;
         }
 
-        const groups = new Map();
-        filtered.forEach(exp => {
-          const ym = exp.date.slice(0, 7);
-          if (!groups.has(ym)) groups.set(ym, []);
-          groups.get(ym).push(exp);
-        });
+        if (state.histSort === 'category') {
+          // Agrupación jerárquica: Categoría -> Subcategoría -> Movimientos individuales
+          const catGroups = new Map();
+          filtered.forEach(exp => {
+            const catName = exp.category || 'Otros';
+            if (!catGroups.has(catName)) {
+              catGroups.set(catName, { items: [], totalGas: 0, totalIng: 0, totalAbs: 0, halfCount: 0, subs: new Map() });
+            }
+            const g = catGroups.get(catName);
+            g.items.push(exp);
+            const amt = Math.abs(Number(exp.amount) || 0);
+            g.totalAbs += amt;
+            if (exp.isHalfCouple) g.halfCount++;
+            if (normalizeKind(exp.kind) === 'ingreso') g.totalIng += amt;
+            else g.totalGas += amt;
 
-        groupsEl.innerHTML = Array.from(groups.entries()).map(([ym, list]) => {
-          const gNet = list.reduce((s, e) => s + signedAmount(e), 0);
-          const gColor = gNet > 0.004 ? 'var(--green)' : (gNet < -0.004 ? 'var(--expense-red)' : 'var(--muted)');
-          return `
-            <div>
-              <div class="group-header">
-                <span style="text-transform:capitalize;">${esc(fmtMonthLong(ym))} (${list.length})</span>
-                <span class="tabular" style="color:${gColor};">${fmtSignedEur(gNet)}</span>
-              </div>
-              <div class="card" style="padding:0;overflow:hidden;">
-                <div class="expense-list">
-                  ${list.map(expenseRowHTML).join('')}
+            const subName = exp.subcategory || 'Sin subcategoría';
+            if (!g.subs.has(subName)) {
+              g.subs.set(subName, { items: [], totalGas: 0, totalIng: 0, totalAbs: 0, halfCount: 0 });
+            }
+            const sg = g.subs.get(subName);
+            sg.items.push(exp);
+            sg.totalAbs += amt;
+            if (exp.isHalfCouple) sg.halfCount++;
+            if (normalizeKind(exp.kind) === 'ingreso') sg.totalIng += amt;
+            else sg.totalGas += amt;
+          });
+
+          const chevronSVG = (isOpen) => `<svg class="hist-chevron ${isOpen ? 'open' : ''}" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>`;
+
+          const sortedCats = Array.from(catGroups.entries()).sort((a, b) => b[1].totalAbs - a[1].totalAbs);
+          groupsEl.innerHTML = sortedCats.map(([catName, g]) => {
+            const meta = getCategoryMeta(catName);
+            const gNet = g.totalIng - g.totalGas;
+            const gColor = gNet > 0.004 ? 'var(--green)' : (gNet < -0.004 ? 'var(--expense-red)' : 'var(--text)');
+            const isCatOpen = state.histOpenCats.has(catName);
+
+            let bodyHTML = '';
+            if (isCatOpen) {
+              const sortedSubs = Array.from(g.subs.entries()).sort((a, b) => b[1].totalAbs - a[1].totalAbs);
+              bodyHTML = `
+                <div class="hist-cat-body">
+                  ${sortedSubs.map(([subName, sg]) => {
+                    const sNet = sg.totalIng - sg.totalGas;
+                    const sColor = sNet > 0.004 ? 'var(--green)' : (sNet < -0.004 ? 'var(--expense-red)' : 'var(--text)');
+                    const subKey = `${catName}\u001f${subName}`;
+                    const isSubOpen = state.histOpenSubs.has(subKey);
+
+                    let itemsHTML = '';
+                    if (isSubOpen) {
+                      const items = [...sg.items].sort((a, b) => (Math.abs(b.amount) - Math.abs(a.amount)) || b.date.localeCompare(a.date));
+                      itemsHTML = `
+                        <div class="hist-sub-body expense-list" style="border-left-color:${meta.color};">
+                          ${items.map(expenseRowHTML).join('')}
+                        </div>
+                      `;
+                    }
+
+                    return `
+                      <div class="hist-sub-card">
+                        <button type="button" class="hist-sub-header" data-hist-sub-cat="${esc(catName)}" data-hist-sub-name="${esc(subName)}" aria-expanded="${isSubOpen}">
+                          <span class="row-center" style="gap:7px;min-width:0;flex:1;">
+                            <span class="chip-dot" style="width:8px;height:8px;background:${meta.color};opacity:0.8;"></span>
+                            <span class="truncate" style="font-size:13.5px;font-weight:600;color:var(--text);">${esc(subName)}</span>
+                            <span class="count-badge tabular">${sg.items.length}</span>
+                            ${sg.halfCount > 0 ? '<span class="meta-pill couple50-pill" style="font-size:10px;padding:1px 6px;">½</span>' : ''}
+                          </span>
+                          <span class="row-center" style="gap:6px;flex-shrink:0;">
+                            <span class="tabular" style="font-size:13.5px;font-weight:700;color:${sColor};">${fmtSignedEur(sNet)}</span>
+                            ${chevronSVG(isSubOpen)}
+                          </span>
+                        </button>
+                        ${itemsHTML}
+                      </div>
+                    `;
+                  }).join('')}
                 </div>
+              `;
+            }
+
+            return `
+              <div class="card hist-cat-card">
+                <button type="button" class="hist-cat-header" data-hist-cat-toggle="${esc(catName)}" aria-expanded="${isCatOpen}">
+                  <span class="row-center" style="gap:8px;min-width:0;flex:1;">
+                    <span class="cat-avatar" style="width:30px;height:30px;border-radius:9px;background:${meta.tint};">
+                      <span class="cat-avatar-dot" style="width:10px;height:10px;background:${meta.color};"></span>
+                    </span>
+                    <span class="truncate" style="font-size:14.5px;font-weight:700;color:var(--text);">${esc(catName)}</span>
+                    <span class="count-badge tabular">${g.items.length}</span>
+                    ${g.halfCount > 0 ? '<span class="meta-pill couple50-pill" style="font-size:10px;padding:1px 6px;">½</span>' : ''}
+                  </span>
+                  <span class="row-center" style="gap:6px;flex-shrink:0;">
+                    <span class="tabular" style="font-size:14.5px;font-weight:700;color:${gColor};">${fmtSignedEur(gNet)}</span>
+                    ${chevronSVG(isCatOpen)}
+                  </span>
+                </button>
+                ${bodyHTML}
+              </div>
+            `;
+          }).join('');
+
+          groupsEl.querySelectorAll('[data-hist-cat-toggle]').forEach(btn => {
+            btn.onclick = () => {
+              const catName = btn.dataset.histCatToggle;
+              if (state.histOpenCats.has(catName)) state.histOpenCats.delete(catName);
+              else state.histOpenCats.add(catName);
+              renderHistoryTab();
+            };
+          });
+
+          groupsEl.querySelectorAll('[data-hist-sub-cat]').forEach(btn => {
+            btn.onclick = () => {
+              const key = `${btn.dataset.histSubCat}\u001f${btn.dataset.histSubName}`;
+              if (state.histOpenSubs.has(key)) state.histOpenSubs.delete(key);
+              else state.histOpenSubs.add(key);
+              renderHistoryTab();
+            };
+          });
+        } else {
+          groupsEl.innerHTML = `
+            <div class="card" style="padding:0;overflow:hidden;">
+              <div class="expense-list">
+                ${filtered.map(expenseRowHTML).join('')}
               </div>
             </div>
           `;
-        }).join('');
+        }
 
         groupsEl.querySelectorAll('[data-edit-exp]').forEach(btn => {
           btn.onclick = () => openEditExpenseSheet(btn.dataset.editExp);
@@ -4336,6 +4742,9 @@
 
       function renderSettingsTab() {
         renderSettingsExportSection();
+        const parejaTotalCnt = state.expenses.filter(e => normalizeScope(e.scope) === 'pareja').length;
+        const backupParejaCntEl = document.getElementById('backup-pareja-cnt');
+        if (backupParejaCntEl) backupParejaCntEl.textContent = String(parejaTotalCnt);
         renderSettingsRecurring();
         renderSettingsCategories();
         renderSettingsSimpleList('pm');
@@ -5071,72 +5480,191 @@
         });
       }
 
+      function expenseFingerprint(e) {
+        return `${e.date}|${normalizeScope(e.scope)}|${normalizeKind(e.kind)}|${Math.round(Math.abs(Number(e.amount) || 0) * 100)}`;
+      }
+
+      function recurringFingerprint(r) {
+        return `${String(r.name || '').trim().toLowerCase()}|${normalizeScope(r.scope)}|${normalizeKind(r.kind)}|${Math.round(Math.abs(Number(r.amount) || 0) * 100)}`;
+      }
+
+      function mergeExpensesAndRecurring(expList, recList, skipFuzzy, toastStyle, labelPrefix) {
+        const expIds = new Set(state.expenses.map(e => e.id));
+        const initialExpFps = new Set(state.expenses.map(expenseFingerprint));
+        let addedExp = 0;
+        let skippedDupId = 0;
+        let skippedFuzzy = 0;
+
+        expList.forEach(e => {
+          if (expIds.has(e.id)) {
+            skippedDupId++;
+            return;
+          }
+          if (skipFuzzy && initialExpFps.has(expenseFingerprint(e))) {
+            skippedFuzzy++;
+            return;
+          }
+          state.expenses.push(e);
+          expIds.add(e.id);
+          addedExp++;
+        });
+
+        const recIds = new Set(state.recurring.map(r => r.id));
+        const initialRecFps = new Set(state.recurring.map(recurringFingerprint));
+        let addedRec = 0;
+
+        recList.forEach(r => {
+          if (recIds.has(r.id)) return;
+          if (skipFuzzy && initialRecFps.has(recurringFingerprint(r))) return;
+          state.recurring.push(r);
+          recIds.add(r.id);
+          addedRec++;
+        });
+
+        saveExpenses();
+        saveRecurring();
+        closeSheet();
+
+        const parts = [`${labelPrefix}: ${addedExp} mov.`];
+        if (addedRec > 0) parts.push(`${addedRec} rec.`);
+        if (skippedFuzzy > 0) parts.push(`${skippedFuzzy} omitidos`);
+        else if (addedExp === 0 && addedRec === 0 && skippedDupId > 0) parts.push('ya estaban importados');
+        toast(parts.join(' · '), toastStyle);
+        renderAll();
+      }
+
       function openRestoreBackupSheet(parsed) {
-        const expArr = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.expenses) ? parsed.expenses : []);
-        const recArr = (!Array.isArray(parsed) && Array.isArray(parsed.recurring)) ? parsed.recurring : [];
-        const catsArr = (!Array.isArray(parsed) && Array.isArray(parsed.categories)) ? parsed.categories : null;
-        const pmsArr = (!Array.isArray(parsed) && Array.isArray(parsed.paymentMethods)) ? parsed.paymentMethods : null;
-        const accsArr = (!Array.isArray(parsed) && Array.isArray(parsed.accounts)) ? parsed.accounts : null;
+        const isObject = Boolean(parsed && typeof parsed === 'object' && !Array.isArray(parsed));
+        const expArr = Array.isArray(parsed) ? parsed : (isObject && Array.isArray(parsed.expenses) ? parsed.expenses : []);
+        const recArr = (isObject && Array.isArray(parsed.recurring)) ? parsed.recurring : [];
+        const catsArr = (isObject && Array.isArray(parsed.categories)) ? parsed.categories : null;
+        const pmsArr = (isObject && Array.isArray(parsed.paymentMethods)) ? parsed.paymentMethods : null;
+        const accsArr = (isObject && Array.isArray(parsed.accounts)) ? parsed.accounts : null;
 
         const normExp = expArr.map(normalizeExpense).filter(Boolean);
         const normRec = recArr.map(normalizeRecurring).filter(Boolean);
 
+        if (normExp.length === 0 && normRec.length === 0) {
+          toast('El archivo no contiene movimientos ni recurrentes válidos', 'error');
+          return;
+        }
+
+        const isParejaFile = isObject && parsed.exportScope === 'pareja';
+        const parejaExp = normExp.filter(e => normalizeScope(e.scope) === 'pareja');
+        const parejaRec = normRec.filter(r => normalizeScope(r.scope) === 'pareja');
+        const propioExpCount = normExp.length - parejaExp.length;
+        const propioRecCount = normRec.length - parejaRec.length;
+
+        const existingIds = new Set(state.expenses.map(e => e.id));
+        const existingFps = new Set(state.expenses.map(expenseFingerprint));
+
+        const countStats = (list) => {
+          let newById = 0;
+          let alreadyById = 0;
+          let fuzzyMatches = 0;
+          const seenBatchIds = new Set();
+          list.forEach(e => {
+            if (existingIds.has(e.id) || seenBatchIds.has(e.id)) {
+              alreadyById++;
+              return;
+            }
+            seenBatchIds.add(e.id);
+            newById++;
+            if (existingFps.has(expenseFingerprint(e))) fuzzyMatches++;
+          });
+          return { newById, alreadyById, fuzzyMatches };
+        };
+
+        const parejaStats = countStats(parejaExp);
+        const allStats = countStats(normExp);
+        const hasParejaContent = parejaExp.length > 0 || parejaRec.length > 0;
+        const fuzzyCountToShow = isParejaFile ? parejaStats.fuzzyMatches : allStats.fuzzyMatches;
+
+        const fuzzyBoxHTML = fuzzyCountToShow > 0 ? `
+          <label class="restore-fuzzy-box" for="rs-skip-fuzzy">
+            <input id="rs-skip-fuzzy" type="checkbox" />
+            <span>
+              <strong>Evitar posibles duplicados (${fuzzyCountToShow})</strong><br />
+              Hay ${fuzzyCountToShow} ${fuzzyCountToShow === 1 ? 'movimiento nuevo' : 'movimientos nuevos'} con la misma fecha, importe y tipo que ya tienes${!isParejaFile && parejaStats.fuzzyMatches > 0 ? ` (${parejaStats.fuzzyMatches} en pareja)` : ''}. Marca esta casilla si los apuntasteis por separado para omitirlos.
+            </span>
+          </label>
+        ` : '';
+
+        const headerTitle = isParejaFile ? 'Importar solo En pareja' : 'Restaurar copia de seguridad';
+        const descriptionHTML = isParejaFile
+          ? `Este archivo compartido incluye <strong>${parejaExp.length}</strong> ${parejaExp.length === 1 ? 'movimiento' : 'movimientos'} en pareja (${parejaStats.newById} ${parejaStats.newById === 1 ? 'nuevo' : 'nuevos'}${parejaStats.alreadyById > 0 ? `, ${parejaStats.alreadyById} ya importados` : ''})${parejaRec.length ? ` y <strong>${parejaRec.length}</strong> ${parejaRec.length === 1 ? 'recurrente' : 'recurrentes'} en pareja` : ''}. Tus datos propios no se tocarán.`
+          : `La copia contiene <strong>${normExp.length}</strong> movimientos (${parejaExp.length} en pareja, ${propioExpCount} propios)${normRec.length ? ` y <strong>${normRec.length}</strong> recurrentes (${parejaRec.length} en pareja, ${propioRecCount} propios)` : ''}. ¿Cómo quieres importarla?`;
+
+        const buttonsHTML = isParejaFile ? `
+          <button type="button" id="rs-merge-pareja" class="btn btn-pareja btn-block">Combinar solo En pareja (${parejaStats.newById} nuevos)</button>
+          <button type="button" id="rs-cancel" class="btn btn-soft btn-block">Cancelar</button>
+        ` : `
+          ${hasParejaContent ? `<button type="button" id="rs-merge-pareja" class="btn btn-pareja btn-block">Combinar solo En pareja (${parejaStats.newById} nuevos)</button>` : ''}
+          <button type="button" id="rs-merge" class="btn btn-propio btn-block">Combinar todo (${allStats.newById} nuevos)</button>
+          <button type="button" id="rs-replace" class="btn btn-danger-soft btn-block">Reemplazar todos los datos</button>
+          <button type="button" id="rs-cancel" class="btn btn-soft btn-block">Cancelar</button>
+        `;
+
         showSheet(`
-          <h3 class="card-title" style="font-size:18px;">Restaurar copia de seguridad</h3>
-          <p style="margin:0;font-size:13.5px;color:var(--muted);line-height:1.45;">
-            La copia contiene <strong>${normExp.length}</strong> movimientos${normRec.length ? ` y <strong>${normRec.length}</strong> recurrentes` : ''}. ¿Cómo quieres importarla?
-          </p>
+          <div class="row-between">
+            <h3 class="card-title" style="font-size:18px;">${headerTitle}</h3>
+            ${isParejaFile ? `<span class="scope-badge pareja">${ICON_COUPLE_SM}<span>Solo pareja</span></span>` : ''}
+          </div>
+          <p style="margin:0;font-size:13.5px;color:var(--muted);line-height:1.45;">${descriptionHTML}</p>
+          ${fuzzyBoxHTML}
           <div style="display:flex;flex-direction:column;gap:8px;">
-            <button type="button" id="rs-merge" class="btn btn-propio btn-block">Combinar con los actuales (sin duplicar)</button>
-            <button type="button" id="rs-replace" class="btn btn-danger-soft btn-block">Reemplazar todos los datos</button>
-            <button type="button" id="rs-cancel" class="btn btn-soft btn-block">Cancelar</button>
+            ${buttonsHTML}
           </div>
         `, () => {
+          const getSkipFuzzy = () => Boolean(document.getElementById('rs-skip-fuzzy')?.checked);
+
           document.getElementById('rs-cancel').onclick = closeSheet;
-          document.getElementById('rs-merge').onclick = () => {
-            const existingIds = new Set(state.expenses.map(e => e.id));
-            let added = 0;
-            normExp.forEach(e => {
-              if (!existingIds.has(e.id)) {
-                state.expenses.push(e);
-                existingIds.add(e.id);
-                added++;
-              }
-            });
-            const existingRecIds = new Set(state.recurring.map(r => r.id));
-            normRec.forEach(r => {
-              if (!existingRecIds.has(r.id)) {
-                state.recurring.push(r);
-                existingRecIds.add(r.id);
-              }
-            });
-            saveExpenses();
-            saveRecurring();
-            closeSheet();
-            toast(`Importados ${added} movimientos nuevos`, 'propio');
-            renderAll();
-          };
-          document.getElementById('rs-replace').onclick = () => {
-            state.expenses = normExp;
-            state.recurring = normRec;
-            if (catsArr && catsArr.length > 0) {
-              const nc = catsArr.map(normalizeCategory).filter(Boolean);
-              if (nc.length > 0) { state.categories = nc; saveCategories(); }
-            }
-            if (pmsArr && pmsArr.length > 0) {
-              const np = pmsArr.map(o => normalizeSimpleOption(o, 'pm')).filter(Boolean);
-              if (np.length > 0) { state.paymentMethods = np; savePMs(); }
-            }
-            if (accsArr && accsArr.length > 0) {
-              const na = accsArr.map(o => normalizeSimpleOption(o, 'acc')).filter(Boolean);
-              if (na.length > 0) { state.accounts = na; saveAccounts(); }
-            }
-            saveExpenses();
-            saveRecurring();
-            closeSheet();
-            toast(`Copia restaurada (${normExp.length} movimientos)`, 'propio');
-            renderAll();
-          };
+
+          const mergeParejaBtn = document.getElementById('rs-merge-pareja');
+          if (mergeParejaBtn) {
+            mergeParejaBtn.onclick = () => {
+              mergeExpensesAndRecurring(parejaExp, parejaRec, getSkipFuzzy(), 'pareja', 'En pareja');
+            };
+          }
+
+          const mergeAllBtn = document.getElementById('rs-merge');
+          if (mergeAllBtn) {
+            mergeAllBtn.onclick = () => {
+              mergeExpensesAndRecurring(normExp, normRec, getSkipFuzzy(), 'propio', 'Combinado');
+            };
+          }
+
+          const replaceBtn = document.getElementById('rs-replace');
+          if (replaceBtn) {
+            replaceBtn.onclick = () => {
+              confirmSheet({
+                title: '¿Reemplazar todos tus datos?',
+                message: `Se sustituirán tus ${state.expenses.length} movimientos y ${state.recurring.length} recurrentes actuales por los de esta copia (${normExp.length} mov.).`,
+                confirmText: 'Sí, reemplazar todo',
+                danger: true,
+                onConfirm: () => {
+                  state.expenses = normExp;
+                  state.recurring = normRec;
+                  if (catsArr && catsArr.length > 0) {
+                    const nc = catsArr.map(normalizeCategory).filter(Boolean);
+                    if (nc.length > 0) { state.categories = nc; saveCategories(); }
+                  }
+                  if (pmsArr && pmsArr.length > 0) {
+                    const np = pmsArr.map(o => normalizeSimpleOption(o, 'pm')).filter(Boolean);
+                    if (np.length > 0) { state.paymentMethods = np; savePMs(); }
+                  }
+                  if (accsArr && accsArr.length > 0) {
+                    const na = accsArr.map(o => normalizeSimpleOption(o, 'acc')).filter(Boolean);
+                    if (na.length > 0) { state.accounts = na; saveAccounts(); }
+                  }
+                  saveExpenses();
+                  saveRecurring();
+                  toast(`Copia restaurada (${normExp.length} movimientos)`, 'propio');
+                  renderAll();
+                }
+              });
+            };
+          }
         });
       }
 
@@ -5226,6 +5754,52 @@
         const filename = `mis-gastos-copia-${todayYMD()}.json`;
         if (downloadBlob(JSON.stringify(payload, null, 2), filename, 'application/json;charset=utf-8;')) {
           toast(`Copia descargada (${state.expenses.length} mov.)`, 'propio');
+        }
+      }
+
+      async function shareParejaBackupJSON() {
+        const parejaExpenses = state.expenses.filter(e => normalizeScope(e.scope) === 'pareja');
+        const parejaRecurring = state.recurring.filter(r => normalizeScope(r.scope) === 'pareja');
+
+        if (parejaExpenses.length === 0 && parejaRecurring.length === 0) {
+          toast('No tienes movimientos ni recurrentes en pareja para compartir', 'error');
+          return;
+        }
+
+        const payload = {
+          app: 'mis-gastos',
+          version: 5,
+          exportScope: 'pareja',
+          exportedAt: new Date().toISOString(),
+          expenses: parejaExpenses,
+          recurring: parejaRecurring
+        };
+        const jsonText = JSON.stringify(payload, null, 2);
+        const filename = `mis-gastos-solo-pareja-${todayYMD()}.json`;
+
+        let shared = false;
+        if (typeof navigator !== 'undefined' && typeof navigator.share === 'function' && typeof File === 'function') {
+          try {
+            const file = new File([jsonText], filename, { type: 'application/json' });
+            if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+              await navigator.share({
+                files: [file],
+                title: 'Gastos en pareja (.json)',
+                text: `${parejaExpenses.length} movimientos en pareja para combinar en Mis Gastos`
+              });
+              toast(`Compartidos ${parejaExpenses.length} mov. en pareja`, 'pareja');
+              shared = true;
+            }
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+            shared = false;
+          }
+        }
+
+        if (!shared) {
+          if (downloadBlob(jsonText, filename, 'application/json;charset=utf-8;')) {
+            toast(`Archivo solo pareja descargado (${parejaExpenses.length} mov.)`, 'pareja');
+          }
         }
       }
 
@@ -5504,6 +6078,13 @@
           renderSummaryTab();
         });
 
+        document.getElementById('sum-couple50-toggle').addEventListener('change', (e) => {
+          state.sumIncludeCouple50 = Boolean(e.target.checked);
+          lsSet(STORAGE_SUM_COUPLE50, state.sumIncludeCouple50 ? '1' : '0');
+          state.sumSelectedCatName = null;
+          renderSummaryTab();
+        });
+
         document.getElementById('sum-exp-propio').addEventListener('click', () => exportToCSV('propio', 'SUMMARY'));
         document.getElementById('sum-exp-pareja').addEventListener('click', () => exportToCSV('pareja', 'SUMMARY'));
         document.getElementById('sum-exp-all').addEventListener('click', () => exportToCSV('all', 'SUMMARY'));
@@ -5544,6 +6125,12 @@
         });
 
         // ---- PESTAÑA HISTORIAL ----
+        document.getElementById('hist-go-summary').addEventListener('click', () => switchTab('summary'));
+        document.getElementById('hist-couple50-toggle').addEventListener('change', (e) => {
+          state.histCouple50 = Boolean(e.target.checked);
+          lsSet(STORAGE_HIST_COUPLE50, state.histCouple50 ? '1' : '0');
+          renderHistoryTab();
+        });
         document.querySelectorAll('[data-hist-scope]').forEach(btn => {
           btn.addEventListener('click', () => {
             state.histScope = btn.dataset.histScope;
@@ -5556,16 +6143,18 @@
             renderHistoryTab();
           });
         });
+        document.querySelectorAll('[data-hist-sort]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.histSort = btn.dataset.histSort;
+            renderHistoryTab();
+          });
+        });
         document.getElementById('hist-search').addEventListener('input', (e) => {
           state.histSearch = e.target.value;
           renderHistoryTab();
         });
         document.getElementById('hist-cat').addEventListener('change', (e) => {
           state.histCat = e.target.value;
-          renderHistoryTab();
-        });
-        document.getElementById('hist-month').addEventListener('change', (e) => {
-          state.histMonth = e.target.value;
           renderHistoryTab();
         });
         document.getElementById('hist-pm').addEventListener('change', (e) => {
@@ -5581,7 +6170,6 @@
           state.histKind = 'all';
           state.histSearch = '';
           state.histCat = 'all';
-          state.histMonth = 'all';
           state.histPM = 'all';
           state.histAcc = 'all';
           document.getElementById('hist-search').value = '';
@@ -5600,6 +6188,7 @@
         document.getElementById('btn-exp-all').addEventListener('click', () => exportToCSV('all'));
 
         document.getElementById('btn-backup-export').addEventListener('click', exportBackupJSON);
+        document.getElementById('btn-share-pareja-json').addEventListener('click', shareParejaBackupJSON);
         document.getElementById('btn-backup-import').addEventListener('click', () => {
           const input = document.getElementById('backup-file-input');
           input.value = '';
